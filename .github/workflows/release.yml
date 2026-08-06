@@ -62,12 +62,18 @@ jobs:
             exit 1
           fi
       - name: Build the installable zip
-        run: bash build-zip.sh
+        run: |
+          bash build-zip.sh
+          # A stable, unversioned copy so the Marketplace listing can use ONE
+          # permanent direct-download URL that always serves the latest release:
+          #   https://github.com/<owner>/<repo>/releases/latest/download/noholdpay-for-whmcs.zip
+          cp "noholdpay-whmcs-${GITHUB_REF_NAME#v}.zip" noholdpay-for-whmcs.zip
       - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
             "noholdpay-whmcs-${GITHUB_REF_NAME#v}.zip" \
+            "noholdpay-for-whmcs.zip" \
             --title "NoHoldPay for WHMCS ${GITHUB_REF_NAME#v}" \
             --generate-notes
