@@ -1,0 +1,73 @@
+name: release
+
+# Cut a release by pushing a version tag:
+#
+#   git tag v1.0.0 && git push origin v1.0.0
+#
+# The tag (minus its leading v) must match NOHOLDPAY_VERSION in both PHP files.
+# The full test matrix runs first, so only a green build across every supported
+# PHP version - each run twice, with and without the optional bcmath/mbstring
+# extensions - produces a published release with the installable zip attached.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The live WHMCS PHP range: 7.4 is the 8.13 LTS floor, and 8.1 to 8.3
+        # cover 8.13 and 9.0. The suite runs twice per version because bcmath and
+        # mbstring are only recommended WHMCS extensions, so their fallback paths
+        # are live code on real installs.
+        php: ['7.4', '8.1', '8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, mbstring
+          coverage: none
+      - name: Pure-logic suite
+        run: php tests/run.php
+      - name: Pure-logic suite without bcmath or mbstring
+        run: php -d disable_functions=bccomp,mb_strcut tests/run.php
+      - name: Callback suite
+        run: php tests/callback_test.php
+      - name: Callback suite without bcmath or mbstring
+        run: php -d disable_functions=bccomp,mb_strcut tests/callback_test.php
+      - name: Static gates
+        run: bash tests/checks.sh
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag must match NOHOLDPAY_VERSION in both files
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          module="$(grep -oE "NOHOLDPAY_VERSION', '[^']+" modules/gateways/noholdpay.php | cut -d"'" -f3)"
+          callback="$(grep -oE "NOHOLDPAY_VERSION', '[^']+" modules/gateways/callback/noholdpay.php | cut -d"'" -f3)"
+          echo "tag=$tag module=$module callback=$callback"
+          if [ "$tag" != "$module" ] || [ "$tag" != "$callback" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME must match NOHOLDPAY_VERSION in noholdpay.php ($module) and callback/noholdpay.php ($callback). Bump both, then re-tag."
+            exit 1
+          fi
+      - name: Build the installable zip
+        run: bash build-zip.sh
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "noholdpay-whmcs-${GITHUB_REF_NAME#v}.zip" \
+            --title "NoHoldPay for WHMCS ${GITHUB_REF_NAME#v}" \
+            --generate-notes

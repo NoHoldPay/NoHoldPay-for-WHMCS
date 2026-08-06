@@ -1,0 +1,31 @@
+# Release artifact. build-zip.sh produces noholdpay-whmcs-<version>.zip and it is
+# attached to a GitHub Release, never committed to the repo.
+*.zip
+
+# Dependencies. This module ships none on purpose - WHMCS core autoloads its own
+# Guzzle and a second copy loses a class-binding race in the daily cron. These
+# paths only appear if someone runs composer locally.
+/vendor/
+/composer.lock
+
+# macOS
+.DS_Store
+._*
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Editors and IDEs
+/.idea/
+/.vscode/
+*.swp
+*~
+
+# PHP tooling caches (none are used today; listed so a stray one is never committed)
+.phpunit.result.cache
+.php-cs-fixer.cache
+.phpcs.cache
+
+# Logs and local scratch
+*.log

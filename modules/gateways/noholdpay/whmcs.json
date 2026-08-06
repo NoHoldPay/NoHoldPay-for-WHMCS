@@ -1,0 +1,34 @@
+{
+    "schema": "1.0",
+    "type": "whmcs-gateways",
+    "name": "noholdpay",
+    "license": "GPL-2.0-or-later",
+    "category": "payments",
+    "description": {
+        "name": "NoHoldPay",
+        "tagline": "Accept crypto straight to your own wallet, with no custody and no payout step.",
+        "long": "Buyers pay an address derived from your own wallet, so funds are yours the moment they land and there is nothing to withdraw. Invoices are settled from signed webhooks that this module re-verifies against the API before it writes anything. Supports live and test mode from one setting, so a full checkout can be rehearsed on a testnet before going live. One-time invoice payments only. Crypto cannot be auto-charged, so a recurring invoice is paid by the client clicking Pay Now.",
+        "features": [
+            "Non-custodial. Funds settle directly to a wallet you control",
+            "Signed webhooks, re-verified server-side before any invoice is credited",
+            "Live and test mode decided by the API key prefix",
+            "Restrict which coins a buyer may pay with, per gateway",
+            "Works on the invoice page, the order flow and mass payment"
+        ]
+    },
+    "logo": {
+        "filename": "logo.png"
+    },
+    "support": {
+        "homepage": "https://noholdpay.com/",
+        "learn_more": "https://docs.noholdpay.com/docs/plugins",
+        "support_url": "https://github.com/NoHoldPay/NoHoldPay-for-WHMCS/issues",
+        "docs_url": "https://docs.noholdpay.com/"
+    },
+    "authors": [
+        {
+            "name": "NoHoldPay",
+            "homepage": "https://noholdpay.com/"
+        }
+    ]
+}
