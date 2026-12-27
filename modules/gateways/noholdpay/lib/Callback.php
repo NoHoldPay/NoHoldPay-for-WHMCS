@@ -489,9 +489,22 @@ class NoHoldPayCallback
         }
 
         if (!NoHoldPayInvoice::isCreditable($status)) {
-            $note = 'A confirmed crypto payment arrived for invoice ' . $invoiceId
+            // A payment can be accepted long after it expired, so this line may be
+            // all the merchant ever reads about it. It names the payment, and it
+            // never says that money is owed back: a Paid invoice may have been paid
+            // by this very payment, when our own bookkeeping failed after the credit.
+            $quoted = isset($current['quoted_amount']) ? (string) $current['quoted_amount'] : '';
+            $amount = NoHoldPayMoney::isAmount($quoted)
+                ? ' of ' . trim($quoted . ' ' . (isset($current['quoted_currency']) ? $current['quoted_currency'] : ''))
+                : '';
+            $next = ($status === 'Cancelled')
+                ? 'Record it on the client account under this transaction ID, or bill the order again.'
+                : 'Check the transactions on this invoice before you refund anything. It may already be '
+                    . 'paid by this payment or in another way.';
+            $note = 'A confirmed crypto payment' . $amount . ' arrived for invoice ' . $invoiceId
                 . ', which is currently ' . $status . ' and cannot accept a payment. '
-                . 'The funds are in your own wallet. This needs manual review.';
+                . 'The funds are in your own wallet. This needs manual review. ' . $next
+                . ' Transaction ID: ' . NoHoldPayCredit::transactionId($paymentId);
             $this->recordAndAnswer($deliveryId, $event, $invoiceId, array(
                 'invoice_id'     => $invoiceId,
                 'payment_id'     => $paymentId,

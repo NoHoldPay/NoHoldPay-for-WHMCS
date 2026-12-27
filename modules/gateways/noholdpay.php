@@ -32,7 +32,7 @@ if (!defined('WHMCS')) {
     die('This file cannot be accessed directly');
 }
 
-define('NOHOLDPAY_VERSION', '1.0.0');
+define('NOHOLDPAY_VERSION', '1.0.1');
 define('NOHOLDPAY_DIR', __DIR__ . '/noholdpay');
 
 require_once NOHOLDPAY_DIR . '/lib/Money.php';

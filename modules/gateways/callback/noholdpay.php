@@ -41,7 +41,7 @@ foreach (array(
 }
 
 if (!defined('NOHOLDPAY_VERSION')) {
-    define('NOHOLDPAY_VERSION', '1.0.0');
+    define('NOHOLDPAY_VERSION', '1.0.1');
 }
 
 /**

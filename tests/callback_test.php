@@ -286,6 +286,20 @@ $answer = nhp_deliver(nhp_envelope('payment.confirmed'));
 check('an already-paid invoice is refused', $answer['body'], 'invoice not creditable');
 check('and credits nothing', count(NhpSpy::$invoicePayments), 0);
 
+truthy('names the amount and the payment',
+    strpos(NhpSpy::activityText(), 'payment of 49.99 USD arrived for invoice 42') !== false
+    && strpos(NhpSpy::activityText(), 'Transaction ID: nhp_pay-1') !== false);
+// A Paid invoice may be paid by this payment, so the line must not call for a refund.
+truthy('and asks to check before refunding',
+    strpos(NhpSpy::activityText(), 'before you refund anything') !== false);
+
+nhp_scenario(array(42 => 'Cancelled'));
+$answer = nhp_deliver(nhp_envelope('payment.confirmed'));
+check('a cancelled invoice answers 200', $answer['status'], 200);
+check('is refused', $answer['body'], 'invoice not creditable');
+check('and credits nothing', count(NhpSpy::$invoicePayments), 0);
+truthy('and says how to record it', strpos(NhpSpy::activityText(), 'bill the order again') !== false);
+
 nhp_scenario(array(42 => 'Collections'));
 $answer = nhp_deliver(nhp_envelope('payment.confirmed'));
 check('a Collections invoice IS creditable', $answer['status'], 200);
@@ -302,6 +316,25 @@ $answer = nhp_deliver(nhp_envelope('payment.confirmed', array('payment_id' => 's
 check('a foreign payment answers 200', $answer['status'], 200);
 check('and is refused', $answer['body'], 'not our payment');
 check('and credits nothing', count(NhpSpy::$invoicePayments), 0);
+
+// ===========================================================================
+group('A payment accepted long after it expired');
+
+// It carries no transaction hash, because no transaction was recorded for it.
+nhp_scenario();
+NhpSpy::$apiPayment = nhp_confirmed_payment(array(
+    'transactions' => array(),
+    'expires_at'   => '2020-01-01T00:00:00Z',
+));
+$answer = nhp_deliver(nhp_envelope('payment.expired', array('status' => 'expired'), 'evt-1'));
+check('the expiry answers 200', $answer['status'], 200);
+check('and credits nothing', count(NhpSpy::$invoicePayments), 0);
+$answer = nhp_deliver(nhp_envelope('payment.confirmed', array('transaction_count' => 0), 'evt-2'));
+check('the late confirmation answers 200', $answer['status'], 200);
+check('and credits the invoice once', count(NhpSpy::$invoicePayments), 1);
+check('with the quoted amount', NhpSpy::$invoicePayments[0]['amount'], '49.99');
+nhp_deliver(nhp_envelope('payment.overpaid', array('status' => 'confirmed'), 'evt-3'));
+check('a following overpayment credits nothing more', count(NhpSpy::$invoicePayments), 1);
 
 // ===========================================================================
 group('Reversal');

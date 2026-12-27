@@ -94,6 +94,20 @@ deliberately does **not** close the invoice. It records what happened and leaves
 it to you, because marking an invoice paid in full for money you did not receive
 would also trigger provisioning on it.
 
+### Late payments
+
+A customer can pay after the payment window has closed. If you accept such a
+payment in the NoHoldPay dashboard, days or months later, WHMCS is told about it:
+
+- An invoice that is still open is credited with the amount it was quoted, once.
+- A Cancelled, Paid or Refunded invoice is left alone. The activity log names the
+  payment and the amount, and you decide. WHMCS cancels overdue invoices by itself
+  if "Enable Auto Cancellation" is on.
+- If less arrived than was invoiced, the rule under Underpayments applies.
+
+The message is signed with the webhook secret of the API key that created the
+payment. If you move WHMCS to a new key, accept or settle old payments first.
+
 ### Overpayments
 
 The invoice is credited for what it was owed and no more. The surplus stays in
